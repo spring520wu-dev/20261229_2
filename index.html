@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>出發吧！海洋館島</title>
+<meta name="claude:search" content="一個用 p5.js 做的繁體中文教育小遊戲：馬卡龍色的立體海洋館島嶼，玩家設定名字和裝扮，走到四座展館門口進入 2D 闖關遊戲，回答海洋生物題目，並依申請提示的次數走向兩種結局。Educational ocean aquarium island quiz game in 3D pastel style.">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/huninn@5.3.2/index.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="open">
+
+<!-- 立體島嶼 -->
+<div id="world"></div>
+<div id="tags"></div>
+
+<!-- 開始介面 -->
+<section id="open">
+  <h1 aria-label="出發吧！海洋館島">
+    <span id="tGo" aria-hidden="true">出發吧！</span>
+    <span id="tName" aria-hidden="true"><b>海</b><b>洋</b><b>館</b><b>島</b></span>
+    <svg id="tWave" viewBox="0 0 420 44" aria-hidden="true"><path d="M8 24q17-20 34 0t34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0" fill="none" stroke="#3f8fc4" stroke-width="17" stroke-linecap="round"/><path d="M8 24q17-20 34 0t34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0 34 0" fill="none" stroke="#b9ecf7" stroke-width="8" stroke-linecap="round"/></svg>
+    <svg id="tFish" viewBox="0 0 90 60" aria-hidden="true"><g stroke="#97294f" stroke-width="4" stroke-linejoin="round"><path d="M22 30 4 14q6 16 0 32z" fill="#ffb03f"/><path d="M40 12q8-12 20-6l-4 10z" fill="#ffb03f"/><ellipse cx="50" cy="31" rx="33" ry="20" fill="#ffd75e"/></g><path d="M44 12q10 19 0 38h12q9-19 0-39z" fill="#fff"/><circle cx="68" cy="27" r="4.5" fill="#4a3650"/><circle cx="69.500" cy="25.500" r="1.600" fill="#fff"/><ellipse cx="66" cy="37" rx="4.500" ry="2.800" fill="#f58bab"/></svg>
+  </h1>
+  <div id="story0">
+    <p id="lead">快樂的週末，出發探索四座展館吧！</p>
+    <div><button id="startBtn" class="go" disabled>開始遊戲</button><button id="newBtn" class="quiet" hidden>重新開始</button></div>
+    <p id="loading">島嶼準備中</p>
+  </div>
+</section>
+
+<!-- 角色設定 -->
+<section id="char" class="sheet" hidden>
+  <h2>你的角色</h2>
+  <div><label for="nameIn">名字</label><input id="nameIn" maxlength="8" autocomplete="off" placeholder="最多 8 個字"></div>
+  <div id="look"></div>
+  <button id="charGo" class="go">決定了，出發！</button>
+</section>
+
+<!-- 島嶼：遊玩進度與右上角按鈕 -->
+<header id="top" hidden>
+  <div id="score">
+    <p><strong>遊玩進度</strong> <span id="count">0 / 4</span></p>
+    <div id="marks"></div>
+    <p id="hintNow">提示 0 次</p>
+    <p id="moneyRow"><span>零用錢</span><span id="moneyNow"></span></p>
+    <button id="coinBtn"><span id="coinNow"></span><span>逛商店</span></button>
+    <button id="palBtn" hidden>和小波說話</button>
+    <button id="endBtn" class="quiet" hidden>重看結局</button>
+  </div>
+  <div id="tools"><button id="camBtn">相機</button><button id="bagBtn">包包</button><button id="charBtn">換裝</button><button id="darkBtn">深色</button><button id="bookBtn">說明書</button></div>
+</header>
+<p id="help" hidden>方向鍵或 WASD 走路，拖曳畫面轉動視角，滾輪縮放，按 B 打開包包，按 C 拿出相機，按 Enter 進入</p>
+<div id="prompt" hidden><p><strong id="pName"></strong><span id="pText"></span></p><button id="enterBtn" class="go">進入</button></div>
+<button id="needBtn" hidden>想上廁所了，走去廁所</button>
+<div id="pad" aria-hidden="true" hidden><button data-d="up" tabindex="-1">▲</button><button data-d="left" tabindex="-1">◀</button><button data-d="right" tabindex="-1">▶</button><button data-d="down" tabindex="-1">▼</button></div>
+
+<!-- 館員小波：尋求協助與陪伴 -->
+<section id="guide" role="dialog" aria-label="和小波說話" hidden>
+  <strong class="who">小波</strong>
+  <p id="guideText" aria-live="polite"></p>
+  <div class="row"><button id="guideWhere" class="quiet">接下來去哪裡？</button><button id="guideFact" class="quiet">說個海洋小知識</button><button id="guideBye" class="quiet">我想自己逛</button><button id="guideGo" class="go" hidden>帶我去</button><button id="guideOk" class="go">一起走吧</button></div>
+</section>
+
+<!-- 2D 畫布：劇情與關卡 -->
+<div id="stage" hidden></div>
+<section id="story" hidden>
+  <strong id="who"></strong>
+  <p id="line" aria-live="polite"></p>
+  <div class="row"><button id="storySkip" class="quiet">跳過劇情</button><button id="storyNext" class="go">下一句</button></div>
+</section>
+
+<!-- 關卡介面 -->
+<section id="game" hidden>
+  <div id="bar"><button id="quitBtn">離開</button><span id="lvName"></span><span id="hearts" role="img"></span></div>
+  <div id="say">
+    <p id="qTop"><span id="qNo"></span><span id="place"></span></p>
+    <p id="q" aria-live="polite"></p>
+    <button id="hintBtn" class="quiet">申請提示</button>
+    <div id="hintBox" hidden><canvas id="hintFace" width="112" height="112" aria-hidden="true"></canvas><p><strong>小波的提示：</strong><span id="hintText"></span></p></div>
+  </div>
+  <div id="fb" hidden><div><strong id="fbT"></strong> <span id="fbCoin"></span><p id="fbP"></p></div><button id="nextBtn" class="go">下一題</button></div>
+  <div id="intro" class="sheet mid" hidden><p id="introH"></p><h2 id="introT"></h2><p id="introP"></p><p class="small">每關五題、三顆愛心。答錯會少一顆愛心。第一次就答對，而且沒看提示，可以拿到 20 枚金幣。</p><button id="introGo" class="go">開始</button></div>
+</section>
+<div id="ask" class="sheet mid" role="dialog" aria-labelledby="askT" hidden><h2 id="askT">要申請提示嗎？</h2><p id="askP"></p><div class="row"><button id="askNo" class="go">我自己想</button><button id="askYes" class="quiet">看提示</button></div></div>
+
+<!-- 紀念品小屋 -->
+<section id="shop" class="sheet" hidden>
+  <div class="row"><h2>紀念品小屋</h2><span id="wallet"></span></div>
+  <div id="goods"></div>
+  <div id="item"><strong id="itemName"></strong><p id="itemFact" aria-live="polite"></p></div>
+  <div class="row"><button id="shopX" class="quiet">離開商店</button><button id="buyBtn" class="go" hidden></button></div>
+</section>
+
+<!-- 包包 -->
+<section id="bag" class="sheet" role="dialog" aria-labelledby="bagT" hidden>
+  <h2 id="bagT">我的包包</h2>
+  <p id="bagEmpty">包包還是空的。完成展館拿到金幣，就能去紀念品小屋挑喜歡的東西。</p>
+  <div id="bagGoods"></div>
+  <p id="bagFact" aria-live="polite"></p>
+  <div class="row"><button id="bagShop" class="quiet">去紀念品小屋</button><button id="bagSeat" class="quiet">去水花園坐</button><button id="bagX" class="go">關上包包</button></div>
+</section>
+
+<!-- 漁船食堂與販賣機 -->
+<section id="store" class="sheet" aria-labelledby="storeT" hidden>
+  <div class="row"><h2 id="storeT"></h2><span id="cash"></span></div>
+  <div id="eatMode" class="opts"><button data-v="in">內用</button><button data-v="out">外帶</button></div>
+  <div id="menu"></div>
+  <p id="foodFact" aria-live="polite"></p>
+  <div class="row"><button id="storeX" class="quiet"></button><button id="orderBtn" class="go"></button></div>
+</section>
+
+<!-- 坐在水花園吃喝 -->
+<section id="meal" class="sheet" aria-labelledby="mealT" hidden>
+  <h2 id="mealT"></h2>
+  <p id="mealText" aria-live="polite"></p>
+  <div id="mealBar"><i id="mealFill"></i></div>
+  <div id="mealGoods" class="grid"></div>
+  <div class="row"><button id="mealShot" class="quiet">拍照</button><button id="viewBtn" class="quiet"></button><button id="standBtn" class="quiet">站起來</button><button id="doneBtn" class="go"></button></div>
+</section>
+
+<!-- 櫃台：交票券或付錢 -->
+<section id="desk" hidden><p id="deskText" aria-live="polite"></p><div class="row"><button id="deskX" class="quiet">離開</button><button id="deskBtn" class="go"></button></div></section>
+
+<!-- 海螺小屋：串貝殼 -->
+<section id="craft" class="sheet" aria-labelledby="craftT" hidden>
+  <div class="row"><h2 id="craftT">串貝殼</h2></div>
+  <div id="craftType" class="opts"></div>
+  <div id="beads"></div>
+  <p id="beadFact" aria-live="polite"></p>
+  <div class="row"><button id="craftX" class="quiet">離開</button><button id="craftUndo" class="quiet">拿掉一顆</button><button id="craftGo" class="go"></button></div>
+</section>
+
+<!-- 冰淇淋亭 -->
+<section id="icePanel" class="sheet" aria-labelledby="iceT" hidden>
+  <div class="row"><h2 id="iceT">雙球冰淇淋</h2></div>
+  <div id="flavors"></div>
+  <div id="iceBox" class="opts"></div>
+  <p id="iceText" aria-live="polite"></p>
+  <div class="row"><button id="iceX" class="quiet">離開</button><button id="iceOut" class="quiet">放進包包</button><button id="iceIn" class="go">在這裡吃</button></div>
+</section>
+
+<!-- 內用座位 -->
+<section id="dine" hidden><p id="dineText" aria-live="polite"></p><div class="bar"><i id="dineFill"></i></div><div class="row"><button id="dineShot" class="quiet">拍照</button><button id="dineBtn" class="go"></button></div></section>
+
+<!-- 廁所 -->
+<section id="wc" hidden><p id="wcText" aria-live="polite"></p><div id="wcBar" class="bar"><i id="wcFill"></i></div><div class="row"><button id="wcX" class="quiet">離開</button><button id="wcWash" class="quiet">只洗手</button><button id="wcBtn" class="go"></button></div></section>
+
+<button id="darkFab"></button>
+
+<!-- 相機、照片、相簿 -->
+<section id="cam" hidden>
+  <div id="camTop"><button id="camX">收起相機</button><div id="camMode"><button data-v="me">合照</button><button data-v="view">風景</button><button data-v="pano">全景</button><button data-v="sky">空拍</button></div><button id="camAlbum">相簿</button></div>
+  <div id="finder" aria-hidden="true"></div><p id="camTip" aria-live="polite"></p><button id="camIn">拉近</button><button id="shutter" aria-label="按下快門"></button><button id="camOut">拉遠</button>
+</section>
+<section id="snap" class="sheet mid" role="dialog" aria-labelledby="snapT" hidden><h2 id="snapT">拍好了！</h2><img id="snapImg" alt="剛剛拍的照片"><div><label for="snapName">為這個美好時刻取名字</label><input id="snapName" maxlength="14" autocomplete="off"></div><div class="row"><button id="snapNo" class="quiet">不要這張</button><button id="snapKeep" class="go">收進相簿</button></div></section>
+<section id="album" class="sheet mid" role="dialog" aria-labelledby="albumT" hidden><div class="row"><h2 id="albumT">我的相簿</h2><span id="albumN"></span></div><img id="albumBig" alt=""><p id="albumCap"></p><div id="albumGoods"></div><div class="row"><button id="albumDel" class="quiet">刪除</button><a id="albumGet" class="quiet">下載照片</a><button id="albumX" class="go">關上</button></div></section>
+
+<!-- 摩天輪與燈塔 -->
+<section id="trip" hidden><div id="tripFood" class="grid" hidden></div><p id="tripText" aria-live="polite"></p><div id="tripBar" class="bar"><i id="tripFill"></i></div><div class="row"><button id="tripX" class="quiet"></button><button id="tripView" class="quiet"></button><button id="tripEat" class="quiet">吃東西</button><button id="tripShot" class="go">拍照</button></div></section>
+
+<!-- 海洋拍貼機：拍照、選照片、挑邊框 -->
+<div id="boothView" hidden><span id="boothN"></span><b id="boothCount" aria-live="assertive"></b></div>
+<div id="boothCtl" hidden><button id="boothIn">拉近</button><button id="boothShoot" class="go">拍照</button><button id="boothOut">拉遠</button></div>
+<section id="booth" class="sheet" hidden><h2>海洋拍貼機</h2><div id="boothTabs" class="opts"><button data-v="boothLook">打扮</button><button data-v="boothPose">姿勢</button><button data-v="boothBack">背景</button><button data-v="boothPal">一起拍</button></div><div id="boothPanel"><div id="boothLook"></div><div id="boothPose" class="opts"></div><div id="boothBack" class="opts"></div><div id="boothPal" class="opts"></div></div>
+  <div id="boothThumbs" aria-hidden="true"></div><div class="row"><button id="boothX" class="quiet">離開</button><span class="small">每張拍之前都能換裝</span></div></section>
+<section id="boothPick" class="sheet mid" hidden><div class="row"><h2>選 4 張最喜歡的</h2><span id="pickN"></span></div><div id="pickGrid"></div><div class="row"><button id="pickX" class="quiet">全部重拍</button><button id="pickGo" class="go">挑邊框</button></div></section>
+<section id="boothDeco" class="sheet mid" hidden><canvas id="strip" role="img" aria-label="完成的拍貼"></canvas><div id="decoSide"><h2>挑選邊框</h2><div id="boothFrames"></div><h3>照片形狀</h3><div id="boothShape" class="opts"></div><div class="row"><button id="decoBack" class="quiet">重選照片</button><button id="printGo" class="go">列印拍貼</button></div></div></section>
+<section id="boothPrint" hidden><canvas id="printer" aria-hidden="true"></canvas><div id="printBox"><p id="printText" aria-live="polite"></p><div class="row" id="printRow"><button id="decoKeep" class="go">放進包包</button><button id="decoSave" class="quiet">下載</button><button id="decoAgain" class="quiet">再拍一組 100 元</button><button id="decoX" class="quiet">回到島上</button></div></div></section>
+
+<!-- 上台表演 -->
+<section id="act" hidden><p id="actText" aria-live="polite"></p><div id="actBar" class="bar"><i id="actFill"></i></div><div class="row"><button id="actX" class="quiet">下台</button><button id="actShot" class="quiet">拍照</button><div id="actPick"><button data-v="sing">唱歌</button><button data-v="dance">跳舞</button><button data-v="uke">彈烏克麗麗</button></div></div></section>
+
+<!-- 說明書 -->
+<section id="manual" class="sheet mid" role="dialog" aria-labelledby="manualT" hidden>
+  <h2 id="manualT">遊戲說明書</h2>
+  <h3>島嶼地圖</h3>
+  <div id="map"><canvas id="mapPic" role="img" aria-label="海洋館島的地圖"></canvas><div id="mapPins"></div></div>
+  <p class="small">點地圖上的號碼或下面的地名，角色就會自己走過去。</p>
+  <div id="mapList"></div>
+  <dl>
+    <dt>探索島嶼</dt><dd>電腦用方向鍵或 WASD 走路，手機用左下角的方向鈕。拖曳畫面可以轉動視角。點「遊玩進度」裡的館名，角色會自己走過去。</dd>
+    <dt>館員小波</dt><dd>小波站在噴水池前面，頭上有名字。走到她旁邊，按「尋求協助」，她就會陪你一起逛。按左上角的「和小波說話」或鍵盤的 H，可以問她接下來去哪裡、聽海洋小知識，或是請她先回去。小波陪伴不算提示次數。</dd>
+    <dt>進入展館</dt><dd>走到門口的圓圈，按「進入」或鍵盤的 Enter 就會開始闖關。按鈕上有「Enter」標示時，都可以直接按 Enter。四座展館可以照自己喜歡的順序玩。</dd>
+    <dt>闖關</dt><dd>每座展館五題，有三顆愛心。答錯少一顆，用完就從第一題再來。完成後，館名前面會打勾。</dd>
+    <dt>金幣與紀念品</dt><dd>第一次就答對，而且沒看提示，得 20 枚金幣，其他情況答對得 10 枚。每座展館最多 100 枚，完成展館才會發，重玩可以挑戰更高紀錄。到紀念品小屋就能換頭飾、吊飾和娃娃。買到的東西會放進包包，按右上角的「包包」隨時拿出來或收回去。</dd>
+    <dt>入園票券</dt><dd>包包裡有兩張票券。手作券可以在海螺小屋串一條貝殼項鍊或手鍊，兌換券可以在冰淇淋亭換雙球冰淇淋。進店先把票券交給店員，每張用一次；之後再玩，手作要 80 元，冰淇淋要 60 元。</dd>
+    <dt>吃飯與表演</dt><dd>爸媽給了 400 元零用錢。漁船食堂和貝殼咖啡館可以內用或外帶，販賣機賣瓶裝飲料和餅乾，外帶的都會放進包包。到花苞水花園坐下來吃，海浪音樂台就會開始表演。喝完飲料要去上廁所，才能再喝或闖關。</dd>
+    <dt>相機與相簿</dt><dd>按「相機」就能拍照：合照、風景、全景和空拍，都能拉近拉遠。吃飯、表演、搭摩天輪和在燈塔上也能拍。最多可以留 30 張，在相簿裡能下載。</dd>
+    <dt>騎海豚與坐帆船</dt><dd>海豚碼頭在燈塔旁邊，繞島一圈 80 元。帆船在海港入口的木棧道盡頭，繞島一圈 100 元。</dd>
+    <dt>海洋拍貼機</dt><dd>一次 100 元。拍 8 張、選 4 張，再挑邊框，印出來的照片可以放進包包。每拍一張之前，都可以換姿勢、背景和裝扮。</dd>
+    <dt>休息與表演</dt><dd>沙灘的躺椅可以坐下來看海。走上海浪音樂台還能自己表演，每次完成得到 100 元。</dd>
+    <dt>摩天輪與燈塔</dt><dd>完成四座展館，而且申請提示不超過 5 次，就會得到摩天輪搭乘券和燈塔參觀券。票用完之後，每次 50 元。坐摩天輪、帆船或在燈塔上，都可以吃包包裡的東西。</dd>
+    <dt>音樂與深色模式</dt><dd>下面可以開關音樂和音效。深色模式在每個畫面都能切換，也可以按鍵盤的 N。背景音樂：Alex Morgan。</dd>
+    <dt>提示與結局</dt><dd>卡住時可以申請提示，同一題只算一次。四座展館都完成時，提示不超過 5 次是成功結局，超過 5 次就是失敗結局。失敗了可以重新挑戰。目前申請過 <span id="hintCount">0</span> 次。</dd>
+  </dl>
+  <div class="row"><button id="musicBtn" class="quiet">音樂：開</button><button id="soundBtn" class="quiet">音效：開</button><button id="darkBtn2" class="quiet">深色模式</button><button id="manualX" class="go">看完了</button></div>
+</section>
+
+<!-- 過關、失敗與結局 -->
+<section id="done" class="sheet" role="dialog" aria-labelledby="dT" hidden><div id="medal"></div><h2 id="dT"></h2><p id="dP"></p><div id="wrong"></div><div class="row" id="dRow"></div></section>
+<p id="toast" role="status" hidden></p>
+
+<script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
+<script src="sketch.js"></script>
+</body>
+</html>
